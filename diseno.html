@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entrega 3 · Diseño — ARX Store</title>
+<style>
+  :root {
+    --bg: #f7f5f2; --card: #ffffff; --text: #1f1d1a; --muted: #5e5850;
+    --accent: #8a5a2b; --accent-soft: #f3e9dd; --border: #e4ddd3; --head: #2b2621;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151311; --card:#1e1b18; --text:#ece6de; --muted:#a89e92; --accent:#d9a46c; --accent-soft:#2c241c; --border:#332d27; --head:#f5efe7; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif; line-height:1.6; font-size:16px; }
+  header.hero { background:linear-gradient(135deg,#2b2621 0%,#5a3b1c 100%); color:#fff; padding:48px 16px 40px; text-align:center; }
+  header.hero .brand { letter-spacing:.18em; font-size:.85rem; opacity:.8; text-transform:uppercase; }
+  header.hero h1 { margin:10px 0 6px; font-size:clamp(1.7rem,4vw,2.5rem); }
+  header.hero p.sub { margin:0; font-style:italic; opacity:.9; }
+  nav.toc { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--border); overflow-x:auto; white-space:nowrap; padding:10px 16px; }
+  nav.toc a { color:var(--muted); text-decoration:none; font-size:.88rem; margin-right:16px; }
+  nav.toc a:hover { color:var(--accent); }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 60px; }
+  section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:20px; }
+  h2 { margin:0 0 6px; color:var(--head); font-size:1.35rem; border-left:4px solid var(--accent); padding-left:12px; }
+  .pts { color:var(--accent); font-weight:700; font-size:.85rem; padding-left:16px; margin-bottom:12px; }
+  h3 { font-size:1.05rem; margin:22px 0 8px; color:var(--head); }
+  .intro { background:var(--accent-soft); border-color:transparent; }
+  .table-wrap { overflow-x:auto; margin:8px 0; }
+  table { width:100%; border-collapse:collapse; font-size:.93rem; }
+  th, td { border:1px solid var(--border); padding:10px 12px; text-align:left; vertical-align:top; }
+  th { background:var(--accent-soft); color:var(--head); font-weight:600; }
+  ul, ol { padding-left:22px; } li { margin-bottom:6px; }
+  code { background:var(--accent-soft); padding:1px 6px; border-radius:5px; font-size:.9em; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.8rem; font-weight:600; background:var(--accent-soft); color:var(--accent); }
+  .diagram { background:#fff; border:1px solid var(--border); border-radius:10px; padding:16px; margin:14px 0; overflow:auto; }
+  .diagram .cap { font-size:.82rem; color:var(--muted); text-align:center; margin-top:8px; }
+  .mermaid { display:flex; justify-content:center; }
+  .note { background:#fff8e8; border:1px solid #e9d08a; border-radius:10px; padding:12px 16px; font-size:.9rem; color:#6b5a2a; margin:14px 0; }
+  @media (prefers-color-scheme: dark){ .note{background:#2c2410;border-color:#5a4a1e;color:#f0d9a0;} .diagram{background:#f7f3ec;} }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px 16px 40px; }
+  footer a { color:var(--accent); }
+  .cta { text-align:center; margin:30px 0; }
+  .cta a { display:inline-block; background:#8a5a2b; color:#fff; padding:14px 28px; border-radius:10px; font-weight:700; font-size:1.05rem; text-decoration:none; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="brand">ARX Parfums · Sistema web + E-commerce</div>
+  <h1>Entrega 3 · Diseño</h1>
+  <p class="sub">De los requisitos a la solución: cómo se construye ARX Store.</p>
+</header>
+
+<nav class="toc">
+  <a href="index.html" style="color:var(--accent)">← Entrega 1</a>
+  <a href="analisis.html" style="color:var(--accent)">← Entrega 2</a>
+  <a href="#s1">1. Arquitectura</a>
+  <a href="#s2">2. Clases</a>
+  <a href="#s3">3. Base de datos</a>
+  <a href="#s4">4. Secuencia</a>
+  <a href="#s5">5. Interfaz</a>
+  <a href="#s6">6. Patrones</a>
+  <a href="#s7">7. Despliegue</a>
+  <a href="#s8">8. Pruebas</a>
+  <a href="#s9">9. Stack</a>
+</nav>
+
+<main>
+
+<section class="intro">
+  <p>Esta entrega traduce los requisitos y el modelo de dominio de la <strong>Entrega 2 (Análisis)</strong> en un diseño concreto de <strong>ARX Store</strong>, la tienda en línea de ARX Parfums: arquitectura, clases de diseño, base de datos, comportamiento, interfaz, patrones, despliegue, plan de pruebas y stack final.</p>
+</section>
+
+<!-- 1 ARQUITECTURA -->
+<section id="s1">
+  <h2>1. Arquitectura del sistema</h2>
+  <div class="pts">14 pts · diagrama + justificación</div>
+  <p>ARX Store adopta una <strong>arquitectura en capas</strong> (layered) sobre un modelo <strong>cliente–servidor</strong>, como aplicación web monolítica. Las responsabilidades se separan en cuatro capas y el <strong>inventario se comparte con el POS existente</strong> sobre la misma base de datos (RNF-12).</p>
+  <div class="diagram">
+  <pre class="mermaid">
+flowchart TB
+  subgraph CLI["🖥️ Cliente (navegador · responsive 360–1920px)"]
+    T["Tienda ARX Store<br/>catálogo · carrito · checkout"]
+    AD["Panel de administración<br/>pedidos · productos · stock"]
+  end
+  subgraph SRV["🖧 Servidor Web — Apache + PHP"]
+    P["Capa de Presentación<br/>vistas · plantillas · assets"]
+    L["Capa de Lógica de Negocio<br/>pedidos, catálogo, stock,<br/>pagos, usuarios, reportes"]
+    D["Capa de Acceso a Datos<br/>PDO · Repositorios"]
+  end
+  DB[("💾 Base de Datos MySQL/MariaDB<br/>inventario compartido")]
+  POS["🧾 POS del local<br/>(sistema existente)"]
+  T -->|HTTPS| P
+  AD -->|HTTPS| P
+  P --> L --> D
+  D -->|SQL · PDO| DB
+  POS -. mismo stock .-> DB
+  </pre>
+  <div class="cap">Figura 1.1 — Arquitectura en capas de ARX Store; el POS comparte la misma base de inventario.</div>
+  </div>
+  <h3>Justificación según requisitos no funcionales y contexto</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Requisito / contexto</th><th>Decisión de arquitectura</th></tr>
+    <tr><td><strong>Interoperabilidad (RNF-12)</strong> — stock compartido con el POS</td><td>Una sola base de datos relacional como punto de integración; la capa de acceso a datos encapsula el stock común.</td></tr>
+    <tr><td><strong>Seguridad (RNF-03..07)</strong></td><td>HTTPS obligatorio, capa de autenticación con sesión y roles, validación centralizada en la capa de lógica.</td></tr>
+    <tr><td><strong>Rendimiento (RNF-01, RNF-02)</strong></td><td>Catálogo paginado (12 productos/página) y consultas indexadas desde la capa de datos.</td></tr>
+    <tr><td><strong>Portabilidad / costo</strong></td><td>Monolito en capas que corre en hosting compartido económico (cPanel), igual que el POS.</td></tr>
+    <tr><td><strong>Contexto del cliente</strong></td><td>Comercio pequeño con pocos usuarios internos: microservicios serían sobre-ingeniería; el monolito en capas da el mejor equilibrio costo/mantenibilidad.</td></tr>
+  </table></div>
+</section>
+
+<!-- 2 CLASES -->
+<section id="s2">
+  <h2>2. Diagrama de clases de diseño</h2>
+  <div class="pts">14 pts · atributos, métodos, visibilidad y relaciones</div>
+  <p>Toma las entidades del <strong>modelo de dominio (Entrega 2)</strong> y les agrega tipos, visibilidad y métodos, más las <strong>clases técnicas</strong> (controlador, servicios, repositorios y la conexión como Singleton).</p>
+  <div class="diagram">
+  <pre class="mermaid">
+classDiagram
+  direction LR
+  class Producto{
+    +int id
+    +string nombre
+    +TipoPerfume tipo
+    +string genero
+    +bool activo
+    +estaEnCatalogo() bool
+  }
+  class Marca{ +int id\n+string nombre }
+  class FamiliaOlfativa{ +int id\n+string nombre }
+  class Presentacion{
+    +int id
+    +int mililitros
+    +decimal precio
+    +int stock
+    +int stockReservado
+    +stockDisponible() int
+    +reservar(int) void
+    +liberar(int) void
+  }
+  class Imagen{ +int id\n+string url\n+int orden }
+  class ClienteRegistrado{
+    +int id
+    +string nombre
+    +string email
+    -string passwordHash
+    +TipoCliente tipo
+    +autenticar(clave) bool
+  }
+  class Direccion{ +int id\n+string etiqueta\n+string direccion\n+string ciudad }
+  class Carrito{
+    +int id
+    +agregarItem(pres, cant) void
+    +total() decimal
+  }
+  class ItemCarrito{ +int id\n+int cantidad }
+  class Pedido{
+    +int id
+    +datetime fecha
+    +decimal total
+    +MetodoPago metodoPago
+    +MetodoEntrega metodoEntrega
+    +EstadoPedido estado
+    +confirmar() void
+    +cambiarEstado(EstadoPedido) void
+    +cancelar() void
+  }
+  class DetallePedido{
+    +int id
+    +int cantidad
+    +decimal precioUnitario
+  }
+  class ComprobantePago{
+    +int id
+    +string archivo
+    +EstadoComprobante estado
+    +aprobar() void
+    +rechazar() void
+  }
+  class UsuarioInterno{
+    +int id
+    +string email
+    +Rol rol
+    +autenticar(clave) bool
+  }
+  class PedidoController{ +realizarPedido(datos) Pedido\n+verificarPago(id) void\n+cambiarEstado(id, e) void }
+  class PedidoService{ +crearPedido(datos) Pedido\n+reservarStock(items) void\n+cancelarVencidos() void }
+  class CatalogoService{ +listar(filtros) Producto[]\n+ficha(id) Producto }
+  class PedidoRepository{ +guardar(p) void\n+porCliente(id) Pedido[] }
+  class Database{ -PDO cx$\n+getInstance() PDO$ }
+
+  Marca "1" --> "0..*" Producto
+  FamiliaOlfativa "1" --> "0..*" Producto
+  Producto "1" *-- "1..*" Presentacion
+  Producto "1" *-- "0..*" Imagen
+  ClienteRegistrado "1" --> "0..*" Direccion
+  ClienteRegistrado "1" --> "0..1" Carrito
+  Carrito "1" *-- "0..*" ItemCarrito
+  Presentacion "1" --> "0..*" ItemCarrito
+  ClienteRegistrado "1" --> "0..*" Pedido
+  Pedido "1" *-- "1..*" DetallePedido
+  Presentacion "1" --> "0..*" DetallePedido
+  Pedido "1" *-- "0..*" ComprobantePago
+  PedidoController ..> PedidoService
+  PedidoService ..> PedidoRepository
+  PedidoRepository ..> Database
+  </pre>
+  <div class="cap">Figura 2.1 — Clases de diseño: dominio (reconocible del Análisis) + clases técnicas (controlador, servicios, repositorio, Singleton).</div>
+  </div>
+</section>
+
+<!-- 3 BASE DE DATOS -->
+<section id="s3">
+  <h2>3. Diseño de base de datos</h2>
+  <div class="pts">14 pts · modelo ER + normalización</div>
+  <p>Modelo relacional de ARX Store. La entidad <strong>Presentación</strong> es la unidad que se vende y descuenta del <strong>stock compartido con el POS</strong> (RNF-12). Usa la misma terminología del glosario de la Entrega 1.</p>
+  <div class="diagram">
+  <pre class="mermaid">
+erDiagram
+  MARCAS ||--o{ PRODUCTOS : fabrica
+  FAMILIAS_OLFATIVAS ||--o{ PRODUCTOS : clasifica
+  PRODUCTOS ||--|{ PRESENTACIONES : tiene
+  PRODUCTOS ||--o{ IMAGENES : muestra
+  CLIENTES ||--o{ DIRECCIONES : registra
+  CLIENTES ||--o| CARRITOS : posee
+  CARRITOS ||--o{ ITEMS_CARRITO : contiene
+  PRESENTACIONES ||--o{ ITEMS_CARRITO : figura
+  CLIENTES ||--o{ PEDIDOS : realiza
+  DIRECCIONES ||--o{ PEDIDOS : envia_a
+  PEDIDOS ||--|{ DETALLE_PEDIDO : incluye
+  PRESENTACIONES ||--o{ DETALLE_PEDIDO : vende
+  PEDIDOS ||--o{ COMPROBANTES_PAGO : adjunta
+
+  PRODUCTOS {
+    int id PK
+    int marca_id FK
+    int familia_id FK
+    string nombre
+    enum tipo_perfume
+    bool activo
+  }
+  PRESENTACIONES {
+    int id PK
+    int producto_id FK
+    int mililitros
+    decimal precio
+    int stock
+    int stock_reservado
+  }
+  CLIENTES {
+    int id PK
+    string email UK
+    string password_hash
+    enum tipo_cliente
+  }
+  PEDIDOS {
+    int id PK
+    int cliente_id FK
+    int direccion_id FK
+    decimal total
+    enum metodo_pago
+    enum metodo_entrega
+    enum estado
+  }
+  DETALLE_PEDIDO {
+    int id PK
+    int pedido_id FK
+    int presentacion_id FK
+    int cantidad
+    decimal precio_unitario
+  }
+  COMPROBANTES_PAGO {
+    int id PK
+    int pedido_id FK
+    string archivo
+    enum estado
+  }
+  CARRITOS { int id PK  int cliente_id FK }
+  ITEMS_CARRITO { int id PK  int carrito_id FK  int presentacion_id FK  int cantidad }
+  </pre>
+  <div class="cap">Figura 3.1 — Modelo entidad-relación de ARX Store. PK=clave primaria, FK=foránea, UK=única.</div>
+  </div>
+  <h3>Normalización — Tercera Forma Normal (3FN)</h3>
+  <ul>
+    <li><strong>1FN:</strong> atributos atómicos; los ítems de un pedido van en <code>detalle_pedido</code>, no en columnas repetidas.</li>
+    <li><strong>2FN:</strong> cada tabla tiene clave primaria propia (<code>id</code>); los detalles dependen del pedido completo, no de parte de la clave.</li>
+    <li><strong>3FN:</strong> sin dependencias transitivas; los datos del cliente viven en <code>clientes</code> y el pedido solo guarda <code>cliente_id</code>.</li>
+  </ul>
+  <p><strong>Desnormalización justificada:</strong> <code>detalle_pedido.precio_unitario</code> guarda el precio vigente al confirmar (RN-06), de modo que un cambio de precio posterior no altera pedidos ya registrados. <code>presentaciones.stock_reservado</code> implementa el “stock disponible = stock − reservado” de la RN-01.</p>
+</section>
+
+<!-- 4 SECUENCIA -->
+<section id="s4">
+  <h2>4. Diagramas de secuencia de diseño</h2>
+  <div class="pts">12 pts · casos de uso principales + flujo de error</div>
+  <h3>4.1 — CU-08 Realizar pedido (incluye CU-09 Reservar stock)</h3>
+  <div class="diagram">
+  <pre class="mermaid">
+sequenceDiagram
+  actor C as Cliente registrado
+  participant V as Checkout (Vista)
+  participant PC as PedidoController
+  participant PS as PedidoService
+  participant SS as StockService
+  participant DB as Base de Datos
+  C->>V: Confirma el pedido (pago + entrega)
+  V->>PC: realizarPedido(datos)
+  PC->>PS: crearPedido(datos)
+  Note over PS: RN-02 valida sesión iniciada
+  PS->>SS: verificarStockDisponible(items)
+  SS->>DB: SELECT stock - stock_reservado
+  DB-->>SS: disponible
+  alt Stock insuficiente (RN-01)
+    SS-->>PS: false
+    PS-->>PC: Error("Sin stock suficiente")
+    PC-->>V: Mostrar mensaje
+  else Stock disponible
+    PS->>DB: INSERT pedido + detalle_pedido (precio vigente RN-06)
+    PS->>DB: UPDATE presentaciones (stock_reservado)
+    Note over PS: RN-05 estado inicial según método de pago
+    PS-->>PC: Pedido creado
+    PC-->>V: Confirmación + notificación (CU-12)
+  end
+  </pre>
+  <div class="cap">Figura 4.1 — Realizar pedido: interfaz → lógica → acceso a datos, con flujo de error por stock.</div>
+  </div>
+  <h3>4.2 — CU-16 Verificar pago (flujo de comprobante rechazado)</h3>
+  <div class="diagram">
+  <pre class="mermaid">
+sequenceDiagram
+  actor Ve as Vendedor
+  participant V as Panel de pedidos (Vista)
+  participant PC as PedidoController
+  participant PS as PedidoService
+  participant DB as Base de Datos
+  Ve->>V: Abre pedido y revisa comprobante
+  V->>PC: verificarPago(pedidoId, decisión)
+  alt Comprobante rechazado
+    PC->>DB: UPDATE comprobante (rechazado)
+    Note over PC: El pedido sigue "Pendiente de pago"
+    PC-->>V: Notifica al cliente (CU-12)
+  else Comprobante aprobado
+    PC->>PS: aprobarPago(pedidoId)
+    PS->>DB: UPDATE comprobante (aprobado)
+    PS->>DB: UPDATE pedido estado → "Pagado" (RN-04)
+    PS-->>PC: OK
+    PC-->>V: Estado actualizado + notificación
+  end
+  </pre>
+  <div class="cap">Figura 4.2 — Verificar pago con flujo alternativo (comprobante rechazado).</div>
+  </div>
+</section>
+
+<!-- 5 INTERFAZ -->
+<section id="s5">
+  <h2>5. Diseño de interfaz de usuario</h2>
+  <div class="pts">10 pts · prototipo navegable + coherencia</div>
+  <p>Los <strong>mockups de las pantallas P-01 a P-08</strong> están especificados en la <a href="analisis.html#s6">Entrega 2 · Mockups</a>. Además, el <strong>catálogo de ARX Store está implementado como prototipo navegable y funcional</strong> (consultar catálogo, filtrar, agregar al carrito y ver el carrito — CU-01 a CU-04).</p>
+  <p class="cta"><a href="https://tuzonastreaming6-code.github.io/arx--parfums/catalogo/tienda.html" target="_blank">🛍️ Abrir el catálogo →</a> <a href="https://tuzonastreaming6-code.github.io/arx--parfums/login.html" target="_blank" style="background:#5a3b1c;margin-left:8px;">🖥️ Abrir el sistema (admin) →</a></p>
+  <p>Las pantallas son coherentes con los casos de uso y con los mockups del Análisis: mismos campos (producto, presentación, precio, cantidad), mismas acciones (agregar al carrito, finalizar pedido) y misma navegación (catálogo → ficha → carrito → checkout).</p>
+</section>
+
+<!-- 6 PATRONES -->
+<section id="s6">
+  <h2>6. Patrones de diseño aplicados</h2>
+  <div class="pts">8 pts · qué, dónde y por qué</div>
+  <div class="table-wrap"><table>
+    <tr><th>Patrón</th><th>Dónde se aplica</th><th>Problema que resuelve</th></tr>
+    <tr><td><strong>MVC</strong></td><td>Vistas (catálogo/panel) · Controladores (PedidoController) · Modelo (entidades + BD).</td><td>Separa presentación y lógica; permite cambiar la interfaz sin tocar las reglas del negocio.</td></tr>
+    <tr><td><strong>Repository / DAO</strong></td><td><code>PedidoRepository</code>, <code>ProductoRepository</code> concentran el acceso a datos.</td><td>Centraliza las consultas SQL y aísla el resto del sistema del motor de base de datos.</td></tr>
+    <tr><td><strong>Singleton</strong></td><td><code>Database.getInstance()</code>: una sola conexión PDO por petición.</td><td>Evita abrir múltiples conexiones; ahorra recursos del servidor.</td></tr>
+    <tr><td><strong>State (Estado)</strong></td><td>Estados del pedido y sus transiciones válidas (RN-04).</td><td>Encapsula las reglas de transición (Pendiente → Pagado → … → Entregado) y evita estados inválidos.</td></tr>
+    <tr><td><strong>Strategy</strong></td><td>Método de pago (transferencia / contra entrega) define el estado inicial (RN-05).</td><td>Permite agregar formas de pago sin reescribir la lógica de creación del pedido.</td></tr>
+  </table></div>
+</section>
+
+<!-- 7 DESPLIEGUE -->
+<section id="s7">
+  <h2>7. Diagrama de despliegue</h2>
+  <div class="pts">10 pts · nodos, artefactos y protocolos</div>
+  <div class="diagram">
+  <pre class="mermaid">
+flowchart LR
+  subgraph N1["💻 Dispositivo cliente"]
+    B["Navegador (PC / móvil)"]
+  end
+  subgraph N2["☁️ Servidor de aplicación — cPanel"]
+    W["Apache + PHP<br/>«artefacto» ARX Store"]
+  end
+  subgraph N3["🗄️ Servidor de base de datos"]
+    M["MySQL / MariaDB<br/>«artefacto» BD compartida"]
+  end
+  subgraph N4["🧾 Servidor POS (local)"]
+    POS["Sistema POS existente"]
+  end
+  B -->|HTTPS 443| W
+  W -->|TCP 3306 · PDO| M
+  POS -->|TCP 3306| M
+  </pre>
+  <div class="cap">Figura 7.1 — Despliegue: el cliente accede por HTTPS; la app y el POS comparten la base por TCP 3306.</div>
+  </div>
+  <p>Consistente con la arquitectura en capas y con el stack: un nodo de aplicación (Apache + PHP) y un nodo de base de datos (MySQL/MariaDB) que el POS también utiliza (RNF-12). Comunicación cifrada por HTTPS (RNF-03).</p>
+</section>
+
+<!-- 8 PRUEBAS -->
+<section id="s8">
+  <h2>8. Plan de pruebas</h2>
+  <div class="pts">10 pts · estrategia + criterios verificables</div>
+  <h3>Estrategia</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Tipo</th><th>Alcance</th><th>Herramientas</th></tr>
+    <tr><td><strong>Unitarias</strong></td><td>Reglas puras: stock disponible (RN-01), transiciones de estado (RN-04), precio congelado (RN-06), total del carrito/pedido.</td><td>PHPUnit</td></tr>
+    <tr><td><strong>Integración</strong></td><td>Acceso a datos (PDO ↔ MySQL), reserva/liberación de stock, carga de comprobante (RNF-06).</td><td>PHPUnit + BD de prueba</td></tr>
+    <tr><td><strong>Aceptación</strong></td><td>Casos de uso completos: realizar pedido en ≤5 pasos (RNF-08), verificar pago, cancelar pedido.</td><td>Pruebas manuales guiadas</td></tr>
+    <tr><td><strong>Rendimiento</strong></td><td>Carga del catálogo (RNF-01) y búsqueda (RNF-02).</td><td>Lighthouse · JMeter</td></tr>
+  </table></div>
+  <h3>Casos de prueba y criterios de éxito</h3>
+  <div class="table-wrap"><table>
+    <tr><th>ID</th><th>Caso de uso / regla</th><th>Criterio de éxito verificable</th></tr>
+    <tr><td>CP-01</td><td>CU-08 Realizar pedido</td><td>Se crea el pedido, se reserva el stock y el estado inicial corresponde al método de pago (RN-05).</td></tr>
+    <tr><td>CP-02</td><td>RN-01 Stock disponible</td><td>No se puede confirmar una cantidad mayor a (stock − reservado); el sistema lo rechaza.</td></tr>
+    <tr><td>CP-03</td><td>RN-06 Precio congelado</td><td>Cambiar el precio de una presentación no modifica el total de pedidos ya registrados.</td></tr>
+    <tr><td>CP-04</td><td>CU-16 Verificar pago</td><td>Aprobar el comprobante pasa el pedido a “Pagado”; rechazarlo lo deja en “Pendiente de pago”.</td></tr>
+    <tr><td>CP-05</td><td>RN-04 Transiciones</td><td>Solo se permiten las transiciones válidas; un salto inválido es rechazado.</td></tr>
+    <tr><td>CP-06</td><td>RNF-08 Usabilidad</td><td>Un cliente nuevo completa la compra en ≤5 pasos y &lt;3 minutos (4 de 5 usuarios).</td></tr>
+  </table></div>
+  <p>Cada caso se vincula a un caso de uso o regla del Análisis y se aprueba solo si cumple el criterio verificable.</p>
+</section>
+
+<!-- 9 STACK -->
+<section id="s9">
+  <h2>9. Stack tecnológico final</h2>
+  <div class="pts">8 pts · versiones + cambios respecto a la Conceptualización</div>
+  <div class="table-wrap"><table>
+    <tr><th>Componente</th><th>Elección final</th><th>Versión</th><th>Justificación</th></tr>
+    <tr><td>Backend</td><td>PHP</td><td>8.x</td><td>Mismo lenguaje del POS existente → integración directa y reutilización de conocimiento.</td></tr>
+    <tr><td>Base de datos</td><td>MySQL / MariaDB</td><td>10.11</td><td>Permite <strong>compartir la misma base del POS</strong> (RNF-12); relacional y de bajo costo.</td></tr>
+    <tr><td>Servidor web</td><td>Apache</td><td>2.4</td><td>Incluido en XAMPP (desarrollo) y cPanel (producción).</td></tr>
+    <tr><td>Acceso a datos</td><td>PDO</td><td>—</td><td>Consultas preparadas → protección contra inyección SQL (RNF-04).</td></tr>
+    <tr><td>Frontend</td><td>HTML5 · CSS3 · JavaScript · Bootstrap</td><td>5</td><td>Diseño responsive 360–1920px (RNF-09) sin peso extra.</td></tr>
+    <tr><td>Control de versiones</td><td>Git + GitHub / GitHub Pages</td><td>—</td><td>Requerido por la cátedra; publica la documentación y el prototipo.</td></tr>
+  </table></div>
+  <h3>Cambios respecto a la Conceptualización (Entrega 1)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Preliminar (Entrega 1)</th><th>Final (Entrega 3)</th><th>Motivo del cambio</th></tr>
+    <tr><td>Framework <strong>Laravel 11</strong></td><td><strong>PHP nativo</strong> (en capas, con PDO)</td><td>El POS con el que se integra es PHP nativo; evita una capa de framework sobre una base ya existente y simplifica el despliegue en hosting compartido.</td></tr>
+    <tr><td>Base de datos <strong>PostgreSQL</strong></td><td><strong>MySQL / MariaDB</strong></td><td>Para <strong>compartir físicamente la misma base de inventario del POS</strong> (RNF-12), que ya corre sobre MySQL/MariaDB.</td></tr>
+    <tr><td>Bootstrap 5</td><td>Bootstrap 5 (se mantiene)</td><td>Cumple el requisito responsive sin cambios.</td></tr>
+  </table></div>
+  <div class="note">📝 Revisá esta sección con tu grupo: si en la práctica decidieron usar Laravel/PostgreSQL, ajustá la tabla para que refleje lo que realmente implementaron.</div>
+</section>
+
+<div class="cta">
+  <a href="analisis.html">← Volver a Entrega 2 · Análisis</a>
+</div>
+
+</main>
+
+<footer>
+  Trabajo Práctico Integrador · Ingeniería de Software I · Facultad de Ingeniería, Sede Caacupé<br>
+  Entrega 3 · Diseño — ARX Store
+</footer>
+
+<script src="mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true, theme:'base', securityLevel:'loose', themeVariables:{
+  primaryColor:'#f3e9dd', primaryBorderColor:'#8a5a2b', primaryTextColor:'#1f1d1a',
+  lineColor:'#8a5a2b', secondaryColor:'#fff', fontFamily:'Segoe UI, system-ui, sans-serif', fontSize:'13px'
+}});
+</script>
+</body>
+</html>
